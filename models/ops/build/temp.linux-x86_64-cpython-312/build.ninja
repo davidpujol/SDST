@@ -1,0 +1,33 @@
+ninja_required_version = 1.3
+cxx = c++
+nvcc = /usr/local/cuda/bin/nvcc
+
+cflags = -pthread -B /home/dpujolpe/.conda/envs/main/compiler_compat -fno-strict-overflow -DNDEBUG -O2 -Wall -fPIC -O2 -isystem /home/dpujolpe/.conda/envs/main/include -fPIC -O2 -isystem /home/dpujolpe/.conda/envs/main/include -fPIC -I/home/dpujolpe/.conda/envs/main/lib/python3.12/site-packages/torch/include -I/home/dpujolpe/.conda/envs/main/lib/python3.12/site-packages/torch/include/torch/csrc/api/include -I/home/dpujolpe/.conda/envs/main/lib/python3.12/site-packages/torch/include/TH -I/home/dpujolpe/.conda/envs/main/lib/python3.12/site-packages/torch/include/THC -I/usr/local/cuda/include -I/home/dpujolpe/.conda/envs/main/include/python3.12 -c
+post_cflags = -DTORCH_API_INCLUDE_EXTENSION_H '-DPYBIND11_COMPILER_TYPE="_gcc"' '-DPYBIND11_STDLIB="_libstdcpp"' '-DPYBIND11_BUILD_ABI="_cxxabi1011"' -DTORCH_EXTENSION_NAME=Align1D -D_GLIBCXX_USE_CXX11_ABI=0 -std=c++17
+cuda_cflags = -I/home/dpujolpe/.conda/envs/main/lib/python3.12/site-packages/torch/include -I/home/dpujolpe/.conda/envs/main/lib/python3.12/site-packages/torch/include/torch/csrc/api/include -I/home/dpujolpe/.conda/envs/main/lib/python3.12/site-packages/torch/include/TH -I/home/dpujolpe/.conda/envs/main/lib/python3.12/site-packages/torch/include/THC -I/usr/local/cuda/include -I/home/dpujolpe/.conda/envs/main/include/python3.12 -c
+cuda_post_cflags = -D__CUDA_NO_HALF_OPERATORS__ -D__CUDA_NO_HALF_CONVERSIONS__ -D__CUDA_NO_BFLOAT16_CONVERSIONS__ -D__CUDA_NO_HALF2_OPERATORS__ --expt-relaxed-constexpr --compiler-options ''"'"'-fPIC'"'"'' -DTORCH_API_INCLUDE_EXTENSION_H '-DPYBIND11_COMPILER_TYPE="_gcc"' '-DPYBIND11_STDLIB="_libstdcpp"' '-DPYBIND11_BUILD_ABI="_cxxabi1011"' -DTORCH_EXTENSION_NAME=Align1D -D_GLIBCXX_USE_CXX11_ABI=0 -gencode=arch=compute_60,code=sm_60 -gencode=arch=compute_61,code=sm_61 -gencode=arch=compute_70,code=sm_70 -gencode=arch=compute_75,code=sm_75 -gencode=arch=compute_80,code=sm_80 -gencode=arch=compute_86,code=compute_86 -gencode=arch=compute_86,code=sm_86 -std=c++17
+cuda_dlink_post_cflags = 
+ldflags = 
+
+rule compile
+  command = $cxx -MMD -MF $out.d $cflags -c $in -o $out $post_cflags
+  depfile = $out.d
+  deps = gcc
+
+rule cuda_compile
+  depfile = $out.d
+  deps = gcc
+  command = $nvcc --generate-dependencies-with-compile --dependency-output $out.d $cuda_cflags -c $in -o $out $cuda_post_cflags
+
+
+
+
+
+build /R2-tunning-ours/R2-Tuning-side-tuning-internvideo/models/ops/build/temp.linux-x86_64-cpython-312/roi_align/src/roi_align_cuda.o: compile /R2-tunning-ours/R2-Tuning-side-tuning-internvideo/models/ops/roi_align/src/roi_align_cuda.cpp
+build /R2-tunning-ours/R2-Tuning-side-tuning-internvideo/models/ops/build/temp.linux-x86_64-cpython-312/roi_align/src/roi_align_kernel.o: cuda_compile /R2-tunning-ours/R2-Tuning-side-tuning-internvideo/models/ops/roi_align/src/roi_align_kernel.cu
+
+
+
+
+
+
