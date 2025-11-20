@@ -57,8 +57,7 @@ python tools/launch.py ./configs/tacos/sdst_tacos.py --exp_name debug
 
 ## Evaluate
 To evaluate the performance of a given model, run the following command:
-```
-python
+```python
 python tools/launch.py <path-to-config> --checkpoint <path-to-checkpoint> --eval
 ```
 For QVHighlights:
