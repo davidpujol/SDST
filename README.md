@@ -6,6 +6,11 @@ Video Temporal Grounding (VTG) involves Moment Retrieval (MR) and Highlight Dete
 
 ![SDST Overview](images/overview.png)
 
+
+## Data preparation
+Download the pre-extracted features from [here](https://drive.google.com/file/d/1VPz-wrreNWHbTywUrNHvavODKMjZQWP9/view?usp=drive_link) and modify the link of the docker container initialization from below.
+
+
 ## Installation
 
 ### Docker Setup
@@ -23,15 +28,12 @@ To set up the environment using Docker, follow these steps:
    ```
    Modify the data path for the path that you saved the data into (see the Data Preparation below)
 
-3. **Install extensions**
+### Installing additional dependencies
 This part refers to the installation of additional dependencies like RoiAlign. See the original [repository](https://github.com/xlliu7/TadTR) for more details.
 
 ```python
 cd models/ops; python setup.py build_ext --inplace; cd ../..
 ```
-
-## Data preparation
-Download the pre-extracted features from [here](https://drive.google.com/file/d/1VPz-wrreNWHbTywUrNHvavODKMjZQWP9/view?usp=drive_link) and modify the link of the docker container initialization.
 
 ## Training from scratch
 To train the model from scratch, run the following command, where CONFIG_PATH with the path to your desired experiment configuration file:
@@ -57,7 +59,7 @@ python tools/launch.py ./configs/tacos/sdst_tacos.py --exp_name debug
 
 ## Evaluate
 To evaluate the performance of a given model, run the following command:
-```python
+```
 python tools/launch.py <path-to-config> --checkpoint <path-to-checkpoint> --eval
 ```
 For QVHighlights:
