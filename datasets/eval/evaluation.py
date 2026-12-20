@@ -16,6 +16,43 @@ def compute_average_precision_detection_wrapper(input_triple,
                                                 tiou_thresholds=np.linspace(
                                                     0.5, 0.95, 10)):
     qid, ground_truth, prediction = input_triple
+    if len(ground_truth) == 1 and isinstance(prediction, list) and prediction:
+        thresholds = np.asarray(tiou_thresholds)
+        if thresholds.ndim == 1 and thresholds.dtype.kind in "biuf":
+            gt = ground_truth[0]
+            ranked = sorted(prediction, key=lambda pred: -pred["score"])
+            # Wrong-video predictions count towards rank without requiring an IoU.
+            same_video = [(i, pred) for i, pred in enumerate(ranked, 1)
+                          if pred["video-id"] == gt["video-id"]]
+            windows = [(pred["t-start"], pred["t-end"]) for _, pred in same_video]
+            gt_window = (gt["t-start"], gt["t-end"])
+            # Stacking heterogeneous rows can change the dtype of a row's IoU.
+            # Use the fast path for homogeneous built-in numeric rows only.
+            types = {type(t) for pair in windows for t in pair}
+            if (types <= {int, float} and
+                    (float not in types or all(type(start) is float or type(end) is float
+                                               for start, end in windows)) and
+                    all(type(t) in (int, float) for t in gt_window)):
+                if not windows:
+                    prediction[:] = ranked
+                    gt["index"] = 0
+                    return qid, np.zeros(len(thresholds))
+                pred_windows = np.asarray(windows)
+                ref_window = np.asarray([gt_window])
+                if (pred_windows.dtype.kind in "if" and ref_window.dtype.kind in "if" and
+                        np.isfinite(pred_windows).all() and np.isfinite(ref_window).all() and
+                        (pred_windows[:, 1] > pred_windows[:, 0]).all() and
+                        ref_window[0, 1] > ref_window[0, 0]):
+                    with np.errstate(divide="ignore", invalid="ignore", over="ignore"):
+                        ious = compute_temporal_iou_batch_cross(pred_windows, ref_window)[0][:, 0]
+                    if np.isfinite(ious).all():
+                        # The generic path considers any IoU not smaller than the threshold.
+                        hits = ~(ious[:, None] < thresholds)
+                        ranks = np.array([i for i, _ in same_video])[hits.argmax(axis=0)]
+                        prediction[:] = ranked
+                        gt["index"] = 0
+                        return qid, np.where(hits.any(axis=0), 1.0 / ranks, 0.0)
+
     scores = compute_average_precision_detection(
         ground_truth, prediction, tiou_thresholds=tiou_thresholds)
     return qid, scores
